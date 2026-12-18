@@ -1,0 +1,44 @@
+{{define "crumbs"}}<a href="/">{{t "Dashboard"}}</a> › {{t "Agents"}}{{end}}
+{{define "content"}}
+<div class="page-head"><h1>{{t "Agents"}}</h1></div>
+<p class="muted">{{t "AI agents drive BlondieBuilder over MCP: they start builds, wait for results and get digested failures (file and line) instead of raw logs. Each agent has its own key, and everything it does shows under its name in Activity. You can watch, cancel or take over in this dashboard at any time."}}</p>
+
+{{if .D.NewKey}}
+<section class="card key-reveal">
+  <h2>{{t "Key for"}} {{.D.NewName}}</h2>
+  <p class="flash err">{{t "Copy it now: this is the only time it is shown."}}</p>
+  <label>{{t "Key"}} <input class="mono" readonly value="{{.D.NewKey}}" onclick="this.select()"></label>
+  <label>{{t "Claude Code: run this once"}} <textarea class="mono" rows="2" readonly onclick="this.select()">{{.D.ClaudeCmd}}</textarea></label>
+  <label>{{t "Other MCP clients (JSON config)"}} <textarea class="mono" rows="3" readonly onclick="this.select()">{{.D.JSONConfig}}</textarea></label>
+</section>
+{{end}}
+
+<section class="card">
+  <h2>{{t "Connect an agent"}}</h2>
+  <form method="post" action="/agents" class="fields">
+    <label>{{t "Agent name"}} <input name="name" required maxlength="40" placeholder="claude-code" autocomplete="off">
+      <span class="help">{{t "Shown in Activity and on the jobs it starts."}}</span></label>
+    <div class="form-actions"><button class="primary">{{t "Create key"}}</button></div>
+  </form>
+  <p class="small muted">{{t "MCP endpoint:"}} <code>{{.D.URL}}</code></p>
+  <p class="small muted">{{t "Agents with only a shell can use the command line instead, with no key to set up:"}} <code>blondiebuilder build "Project" --wait</code> · <code>blondiebuilder help</code></p>
+</section>
+
+<section class="card">
+  <h2>{{t "Keys"}}</h2>
+  <table class="list">
+    <thead><tr><th>{{t "Agent"}}</th><th>{{t "Key"}}</th><th>{{t "Created"}}</th><th>{{t "Last used"}}</th><th></th></tr></thead>
+    <tbody>
+    {{range .D.Keys}}
+      <tr>
+        <td>{{.Name}}{{if eq .Name $.D.CLIAgent}} <span class="pill">{{t "this PC's command line"}}</span>{{end}}</td>
+        <td><code>{{.Prefix}}…</code></td>
+        <td class="small">{{since .CreatedAt}}</td>
+        <td class="small">{{since .LastUsedAt}}</td>
+        <td class="actions"><form method="post" action="/agents/{{.ID}}/delete" class="inline" data-confirm="{{printf (t "Revoke the key for %s? Anything using it stops working at once.") .Name}}"><input type="hidden" name="name" value="{{.Name}}"><button class="small danger">✕ {{t "Revoke"}}</button></form></td>
+      </tr>
+    {{else}}<tr><td colspan="5" class="muted">{{t "No keys yet."}}</td></tr>{{end}}
+    </tbody>
+  </table>
+</section>
+{{end}}

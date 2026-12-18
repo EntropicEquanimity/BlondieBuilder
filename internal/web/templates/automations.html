@@ -1,0 +1,31 @@
+{{define "crumbs"}}<a href="/">{{t "Dashboard"}}</a> › {{t "Automations"}}{{end}}
+{{define "content"}}
+<div class="page-head"><h1>{{t "Automations"}}</h1>
+  {{if .D.HasProjects}}<a class="button primary" href="/automations/new">{{t "New automation"}}</a>{{end}}</div>
+<p class="muted">{{t "Builds and script tasks that run by themselves: on a schedule, every few hours, when new commits land, or when you or an agent run them. One never starts while its last job is still running."}}</p>
+<section class="card">
+{{with .D.Rows}}
+<table class="list">
+  <thead><tr><th>{{t "Name"}}</th><th>{{t "Project"}}</th><th>{{t "When"}}</th><th>{{t "Does"}}</th><th>{{t "Last run"}}</th><th>{{t "Next run"}}</th><th></th></tr></thead>
+  <tbody>
+  {{range .}}
+    <tr class="{{if not .Enabled}}paused-row{{end}}">
+      <td class="strong">{{.Name}}{{if not .Enabled}} <span class="pill">{{t "paused"}}</span>{{end}}</td>
+      <td><a href="/projects/{{.Project.ID}}">{{.Project.Name}}</a></td>
+      <td>{{when .Trigger}}</td>
+      <td class="small">{{if eq .Action.Kind "script"}}{{t "Script task"}}{{with .Action.Task}}{{if .Checkout}} · {{t "in a fresh checkout"}}{{end}}{{end}}{{else if eq .Action.Setup ""}}{{t "Build: project settings"}}{{else if eq .Action.Setup "default"}}{{t "Build: build default"}}{{else}}{{t "Build:"}} {{.Does}}{{end}}</td>
+      <td class="small">{{if .LastJob}}<a href="/projects/{{.ProjectID}}/jobs/{{.LastJob}}">#{{.LastJob}}</a> · {{since .LastRunAt}}{{else}}–{{end}}</td>
+      <td class="small">{{if and .Enabled .NextRunAt}}{{stamp .NextRunAt}}{{else if eq .Trigger.Kind "commits"}}{{if .Enabled}}{{t "watching"}}{{end}}{{else}}–{{end}}</td>
+      <td class="actions">
+        <form method="post" action="/automations/{{.ID}}/run" class="inline"><button class="small primary">{{t "Run now"}}</button></form>
+        <form method="post" action="/automations/{{.ID}}/toggle" class="inline"><button class="small">{{if .Enabled}}{{t "Pause"}}{{else}}{{t "Resume"}}{{end}}</button></form>
+        <a class="button small" href="/automations/{{.ID}}">{{t "Edit"}}</a>
+        <form method="post" action="/automations/{{.ID}}/delete" class="inline" data-confirm="{{printf (t "Delete the automation %s?") .Name}}"><button class="small danger" title="{{t "Delete"}}">✕</button></form>
+      </td>
+    </tr>
+  {{end}}
+  </tbody>
+</table>
+{{else}}<p class="muted">{{if .D.HasProjects}}{{t "No automations yet."}}{{else}}{{t "Add a project first."}}{{end}}</p>{{end}}
+</section>
+{{end}}

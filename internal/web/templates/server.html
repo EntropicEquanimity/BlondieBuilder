@@ -1,0 +1,13 @@
+{{define "content"}}
+<section class="card narrow" id="server-state" data-restart="{{.D.Restart}}">
+  {{if .D.Restart}}
+    <h1>{{t "Restarting…"}}</h1>
+    <p class="muted">{{t "BlondieBuilder is starting a fresh copy in the background. This page reloads when it is back, usually within a few seconds."}}</p>
+  {{else}}
+    <h1>{{t "BlondieBuilder stopped"}}</h1>
+    <p class="muted">{{t "Running jobs were cancelled and their engine processes ended. To start it again, run:"}}</p>
+    <pre>blondiebuilder.exe</pre>
+    <p class="muted small">{{t "If it is set to start at sign-in, it also starts the next time you sign in to Windows."}}</p>
+  {{end}}
+</section>
+{{end}}

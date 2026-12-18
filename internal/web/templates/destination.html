@@ -1,0 +1,45 @@
+{{define "crumbs"}}<a href="/">{{t "Dashboard"}}</a> › <a href="/projects/{{.D.P.ID}}">{{.D.P.Name}}</a> › <a href="/projects/{{.D.P.ID}}/configure#publish">{{t "Configure"}}</a> › {{t "Destination"}}{{end}}
+{{define "content"}}
+{{$d := .D.D}}{{$pub := .D.Pub}}
+<div class="page-head"><h1>{{if .D.IsNew}}{{t "New destination"}}{{else}}{{t "Edit destination"}}{{end}} · {{t $pub.Name}}</h1></div>
+<form method="post" action="/projects/{{.D.P.ID}}/publish/save" class="config">
+  <input type="hidden" name="id" value="{{$d.ID}}">
+  <input type="hidden" name="type" value="{{$pub.ID}}">
+  <section class="card">
+    <div class="fields">
+      <label>{{t "Name"}} <input name="name" value="{{$d.Name}}" placeholder="{{t $pub.Name}}"></label>
+      <fieldset class="wide"><legend>{{t "Mode"}}</legend>
+        <label class="kind"><input type="radio" name="mode" value="ask" {{if eq $d.Mode "ask"}}checked{{end}}><strong>{{t "Ask"}}</strong><span class="muted small">{{t "A Publish button on each matching build. One click (plus a confirm) uploads it."}}</span></label>
+        <label class="kind"><input type="radio" name="mode" value="auto" {{if eq $d.Mode "auto"}}checked{{end}}><strong>{{t "Auto"}}</strong><span class="muted small">{{t "Uploads as soon as a matching build succeeds. Build with parameters can skip it for one run."}}</span></label>
+        <label class="kind"><input type="radio" name="mode" value="notify" {{if eq $d.Mode "notify"}}checked{{end}}><strong>{{t "Notify only"}}</strong><span class="muted small">{{t "Never uploads. You get a Discord message, a zip download and an Open folder button."}}</span></label>
+      </fieldset>
+      <fieldset><legend>{{t "Targets it takes"}}</legend>
+        {{range .D.Caps.Targets}}<label class="check inline"><input type="checkbox" name="targets" value="{{.ID}}" {{if has $d.Targets .ID}}checked{{end}}> {{t .Label}}</label>{{end}}
+        <span class="help">{{t "None ticked = every target."}}</span>
+      </fieldset>
+      <fieldset><legend>{{t "Build kinds it takes"}}</legend>
+        {{range .D.Kinds}}{{if .MakesPlayer}}<label class="check inline"><input type="checkbox" name="kinds" value="{{.Kind}}" {{if has $d.Kinds .Kind}}checked{{end}}> {{t .Label}}</label>{{end}}{{end}}
+        <span class="help">{{t "None ticked = release only, so a development build is never uploaded by accident."}}</span>
+      </fieldset>
+      {{range $pub.Fields}}
+        <label class="{{if .Multiline}}wide{{end}}">{{t .Label}}{{if .Required}} *{{end}}
+          {{if .Credential}}
+            {{template "credselect" (dict "Name" (printf "f_%s" .Key) "List" $.D.Credentials "Prefer" .CredentialKind "Selected" (index $d.Settings .Key) "Empty" (t "(pick a credential)"))}}
+            <a class="small" href="/credentials?kind={{.CredentialKind}}#add">{{t "Add one"}}</a>
+          {{else if .Multiline}}
+            <textarea name="f_{{.Key}}" rows="6" class="mono" placeholder="{{.Placeholder}}">{{index $d.Settings .Key}}</textarea>
+          {{else}}
+            <input name="f_{{.Key}}" value="{{index $d.Settings .Key}}" placeholder="{{.Placeholder}}">
+          {{end}}
+          {{with .Help}}<span class="help">{{t .}}</span>{{end}}
+        </label>
+      {{end}}
+      <fieldset class="wide"><legend>{{t "Extra credentials for this destination"}}</legend>
+        {{template "credchecks" (dict "Name" "credentials" "List" .D.Credentials "Selected" $d.Credentials)}}
+        <span class="help">{{t "Only the credentials picked here (and in credential fields above) reach this destination."}}</span>
+      </fieldset>
+    </div>
+  </section>
+  <div class="form-actions"><button class="primary">{{t "Save destination"}}</button> <a class="button" href="/projects/{{.D.P.ID}}/configure#publish">{{t "Cancel"}}</a></div>
+</form>
+{{end}}

@@ -1,0 +1,74 @@
+{{define "crumbs"}}<a href="/">{{t "Dashboard"}}</a> › <a href="/projects/{{.D.P.ID}}">{{.D.P.Name}}</a> › {{t "Build with parameters"}}{{end}}
+{{define "content"}}
+{{$f := .D.F}}{{$sel := .D.Selected}}{{$pid := .D.P.ID}}
+<div class="page-head"><h1>{{t "Build with parameters"}} · {{.D.P.Name}}</h1></div>
+
+<section class="card">
+  <h2>{{t "Saved setups"}}</h2>
+  <div class="setup-list">
+    <span class="setup-item"><a class="setup {{if eq $sel "config"}}on{{end}}" href="/projects/{{$pid}}/build?from=config">{{t "Project settings"}}</a></span>
+    {{with .D.Default}}
+      <span class="setup-item"><a class="setup {{if eq $sel "default"}}on{{end}}" href="/projects/{{$pid}}/build" title="{{t "What Build now runs"}}">★ {{t "Build default"}}</a><form method="post" action="/projects/{{$pid}}/build/default/delete" data-confirm="{{t "Remove the build default? Build now goes back to the project's settings."}}"><button class="x" title="{{t "Remove"}}" aria-label="{{t "Remove"}}">✕</button></form></span>
+    {{end}}
+    {{range .D.Templates}}
+      <span class="setup-item"><a class="setup {{if eq $sel .ID}}on{{end}}" href="/projects/{{$pid}}/build?template={{.ID}}" title="{{since .SavedAt}}">{{.Name}}</a><form method="post" action="/projects/{{$pid}}/templates/{{.ID}}/delete" data-confirm="{{printf (t "Delete the template %s?") .Name}}"><button class="x" title="{{t "Delete"}}" aria-label="{{t "Delete"}}">✕</button></form></span>
+    {{end}}
+  </div>
+  <p class="muted small">{{t "Picking one fills in the form below; nothing starts until you press Start."}}</p>
+</section>
+
+<form method="post" action="/projects/{{$pid}}/build" class="config">
+  <section class="card"><div class="fields">
+    <label>{{t "Branch, tag or commit"}} <input name="ref" value="{{$f.Ref}}" placeholder="{{.D.P.Branch}}"></label>
+    <label>{{t "Note"}} <input name="note" value="{{$f.Note}}" placeholder="{{t "(optional) what this run is for"}}"></label>
+  </div></section>
+
+  <section class="card">
+    <h2><label class="switch"><input type="checkbox" name="runTests" {{if $f.RunTests}}checked{{end}}> {{t "Run tests"}}</label></h2>
+    <div class="fields">
+      <fieldset><legend>{{t "Suites"}}</legend>
+        {{if .D.P.Config.Test.DotnetSolution}}<label class="check inline"><input type="checkbox" name="suites" value="dotnet" {{if has $f.Suites "dotnet"}}checked{{end}}> .NET</label>{{end}}
+        {{range .D.Caps.Suites}}<label class="check inline"><input type="checkbox" name="suites" value="{{.ID}}" {{if has $f.Suites .ID}}checked{{end}}> {{.Label}}</label>{{end}}
+      </fieldset>
+      <label class="wide">{{t "Filter"}} <input name="filter" value="{{$f.Filter}}" placeholder="{{with .D.P.Config.Test.Filter}}{{.}}{{else}}{{t "(project default)"}}{{end}}"><span class="help">{{t .D.Caps.TestFilterHelp}}</span></label>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><label class="switch"><input type="checkbox" name="runBuild" {{if $f.RunBuild}}checked{{end}}> {{t "Build"}}</label></h2>
+    <div class="fields">
+      <fieldset class="wide"><legend>{{t "Kind"}}</legend><div class="kinds">
+        {{range .D.Kinds}}<label class="kind"><input type="radio" name="kind" value="{{.Kind}}" {{if eq .Kind $f.Kind}}checked{{end}}><strong>{{t .Label}}</strong><span class="muted small">{{t .Description}}</span></label>{{end}}
+      </div></fieldset>
+      <fieldset class="wide"><legend>{{t "Targets"}}</legend>
+        {{range .D.Caps.Targets}}<label class="check inline"><input type="checkbox" name="targets" value="{{.ID}}" {{if has $f.Targets .ID}}checked{{end}}> {{t .Label}}</label>{{end}}
+      </fieldset>
+      <label class="check"><input type="checkbox" name="autoPublish" {{if $f.AutoPublish}}checked{{end}}> {{t "Run Auto publish destinations"}}</label>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>{{t "Credentials for this run"}}</h2>
+    <p class="muted small">{{t "Starts from the project's choices; change any of them for this run only. Auto publishes from this run use the itch.io key picked here."}}</p>
+    <input type="hidden" name="credsSet" value="1">
+    <div class="fields">
+      <label>{{t "GitHub token"}}
+        {{template "credselect" (dict "Name" "credGit" "List" .D.Credentials "Prefer" "github-token" "Selected" $f.CredGit "Empty" (t "None (use your Git credential manager)"))}}</label>
+      <label>{{t "Webhook for updates"}}
+        {{template "credselect" (dict "Name" "credWebhook" "List" .D.Credentials "Prefer" "webhook" "Selected" $f.CredWebhook "Empty" (t "The global webhook (Settings)"))}}</label>
+      {{if .D.HasItch}}<label>{{t "Itch.io butler key"}}
+        {{template "credselect" (dict "Name" "credItch" "List" .D.Credentials "Prefer" "itch-butler" "Selected" $f.CredItch "Empty" (t "Each destination's own key"))}}</label>{{end}}
+      <fieldset class="wide"><legend>{{t "Passed to tests and builds"}}</legend>
+        {{template "credchecks" (dict "Name" "credEnv" "List" .D.Credentials "Selected" $f.CredEnv)}}
+      </fieldset>
+    </div>
+  </section>
+
+  <div class="save-setups">
+    <input type="hidden" name="templateName" id="template-name">
+    <button formaction="/projects/{{$pid}}/build/default" {{if .D.Default}}data-confirm="{{t "Replace the build default with these settings?"}}"{{end}} title="{{t "Build now will run these settings"}}">★ {{t "Save as build default"}}</button>
+    <button formaction="/projects/{{$pid}}/templates" data-name-prompt="{{t "Name this template (leave empty for an automatic name):"}}">{{t "Save as new template"}}</button>
+  </div>
+  <div class="form-actions"><button class="primary">{{t "Start"}}</button> <a class="button" href="/projects/{{$pid}}">{{t "Cancel"}}</a></div>
+</form>
+{{end}}

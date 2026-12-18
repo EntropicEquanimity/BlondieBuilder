@@ -1,0 +1,35 @@
+{{define "content"}}
+<div class="page-head">
+  <h1>{{t "Projects"}}</h1>
+  <a class="button primary" href="/projects/new">{{t "New project"}}</a>
+</div>
+{{with .D.Rows}}
+<div class="table-wrap">
+<table class="list">
+  <thead><tr><th></th><th>{{t "Project"}}</th><th title="{{t "Last 5 runs, newest first"}}">{{t "Recent"}}</th><th>{{t "Last success"}}</th><th>{{t "Last failure"}}</th><th>{{t "Last duration"}}</th><th></th></tr></thead>
+  <tbody>
+  {{range .}}
+    <tr>
+      <td>{{if .Active}}<span class="dot s-running" title="{{t "Running"}}"></span>{{else if .Last}}<span class="dot s-{{.Last.State}}" title="{{stateLabel .Last.State}}"></span>{{else}}<span class="dot s-none" title="{{t "Never built"}}"></span>{{end}}</td>
+      <td><a class="strong" href="/projects/{{.P.ID}}">{{.P.Name}}</a>{{if .P.LockedBy}} <span class="pill warn" title="{{t "Under human control"}}">✋</span>{{end}}<div class="muted small">{{.EngineName}} · {{.P.Branch}}</div></td>
+      <td><span class="health">{{range .Recent}}<a href="/projects/{{.ProjectID}}/jobs/{{.Number}}" class="sq s-{{.State}}" title="#{{.Number}} {{stateLabel .State}}"></a>{{end}}</span></td>
+      <td>{{since .LastSuccess}}</td>
+      <td>{{since .LastFailure}}</td>
+      <td>{{with .Last}}{{dur .Duration}}{{else}}–{{end}}</td>
+      <td class="actions">
+        <form method="post" action="/projects/{{.P.ID}}/build"><input type="hidden" name="quick" value="1"><button class="primary" title="{{t "Test and build with the project's settings"}}">{{t "Build"}}</button></form>
+        <a class="button" href="/projects/{{.P.ID}}/build" title="{{t "Build with parameters"}}">…</a>
+      </td>
+    </tr>
+  {{end}}
+  </tbody>
+</table>
+</div>
+{{else}}
+<div class="empty">
+  <h2>{{t "No projects yet"}}</h2>
+  <p>{{t "Add a game: BlondieBuilder clones it, runs its tests headless, builds it and hands you the result."}}</p>
+  <a class="button primary" href="/projects/new">{{t "Add your first project"}}</a>
+</div>
+{{end}}
+{{end}}

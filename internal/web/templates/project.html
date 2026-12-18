@@ -1,0 +1,75 @@
+{{define "crumbs"}}<a href="/">{{t "Dashboard"}}</a> › {{.D.P.Name}}{{end}}
+{{define "content"}}
+{{$p := .D.P}}
+<div class="page-head">
+  <div>
+    <h1>{{$p.Name}}</h1>
+    <div class="muted">{{.D.Engine.Name}} · {{$p.Repo}} · {{$p.Branch}}{{if $p.Subdir}} · {{$p.Subdir}}{{end}}</div>
+    {{if $p.LockedBy}}<div class="control-banner">✋ {{t "Under human control"}} ({{$p.LockedBy}}, {{since $p.LockedAt}}): {{t "agents can read this project but not change anything."}}</div>{{end}}
+  </div>
+  <div class="actions">
+    {{if $p.LockedBy}}
+      <form method="post" action="/projects/{{$p.ID}}/release"><button title="{{t "Let agents work on this project again"}}">{{t "Release control"}}</button></form>
+    {{else}}
+      <form method="post" action="/projects/{{$p.ID}}/control" class="take-control" data-confirm="{{t "Take control of this project? Agents can still read it but cannot start, cancel or publish anything until you release it."}}">
+        <label class="check small" title="{{t "Also cancel jobs agents queued or started"}}"><input type="checkbox" name="cancelAgentJobs" checked> {{t "stop agent jobs"}}</label>
+        <button>✋ {{t "Take control"}}</button></form>
+    {{end}}
+    <form method="post" action="/projects/{{$p.ID}}/build"><input type="hidden" name="quick" value="1">
+      <button class="primary">{{t "Build now"}}</button></form>
+    <a class="button" href="/projects/{{$p.ID}}/build">{{t "Build with parameters"}}</a>
+    <a class="button" href="/projects/{{$p.ID}}/configure">{{t "Configure"}}</a>
+  </div>
+</div>
+<p class="muted small">{{t "Build now runs:"}}
+  {{with $p.Config.DefaultRun}}★ {{t "Build default"}} ({{if not .Params.SkipTests}}{{t "tests"}} → {{end}}{{if .Params.SkipBuild}}{{t "no build"}}{{else}}{{kindLabel .Params.Kind}} · {{join .Params.Targets ", "}}{{end}}{{with .Params.Ref}} · {{.}}{{end}}) · <a href="/projects/{{$p.ID}}/build">{{t "change"}}</a>.
+  {{else}}
+  {{if $p.Config.Test.Enabled}}{{t "tests"}} ({{join $p.Config.Test.Suites ", "}}{{if $p.Config.Test.DotnetSolution}}, .NET{{end}}) →{{end}}
+  {{if $p.Config.Build.Enabled}}{{kindLabel $p.Config.Build.Kind}} · {{join $p.Config.Build.Targets ", "}}{{else}}{{t "no build"}}{{end}}.
+  {{end}}
+  <span class="quick-kinds">{{t "Quick:"}}
+  <form method="post" action="/projects/{{$p.ID}}/build" class="inline"><input type="hidden" name="quick" value="1"><input type="hidden" name="kind" value="compile"><button class="link">{{t "Compile check"}}</button></form> ·
+  <form method="post" action="/projects/{{$p.ID}}/build" class="inline"><input type="hidden" name="quick" value="1"><input type="hidden" name="kind" value="development"><button class="link">{{t "Development"}}</button></form> ·
+  <form method="post" action="/projects/{{$p.ID}}/build" class="inline"><input type="hidden" name="quick" value="1"><input type="hidden" name="kind" value="release"><button class="link">{{t "Release"}}</button></form>
+  </span>
+</p>
+
+<section class="card">
+  <h2>{{t "Stage view"}}</h2>
+  {{with .D.Stages.Rows}}
+  <div class="table-wrap">
+  <table class="stages">
+    <thead><tr><th></th>{{range $.D.Stages.Columns}}<th>{{stage .}}</th>{{end}}</tr></thead>
+    <tbody>
+    {{range .}}
+      <tr>
+        <td class="run"><a href="/projects/{{.Job.ProjectID}}/jobs/{{.Job.Number}}"><span class="dot s-{{.Job.State}}"></span>#{{.Job.Number}}</a>
+          <div class="muted small">{{since .Job.CreatedAt}}{{with .Job.Commit}} · {{short .}}{{end}}</div></td>
+        {{range .Cells}}
+          {{if .}}<td class="cell c-{{.State}}" title="{{.Detail}}"><div>{{dur .Duration}}</div><div class="small">{{firstLine .Detail}}</div></td>
+          {{else}}<td class="cell c-none"></td>{{end}}
+        {{end}}
+      </tr>
+    {{end}}
+    </tbody>
+  </table>
+  </div>
+  {{else}}<p class="muted">{{t "No runs yet. Press Build now."}}</p>{{end}}
+</section>
+
+<div class="grid2">
+<section class="card">
+  <h2>{{t "Builds"}}</h2>
+  {{template "buildlist" .D.Builds}}
+</section>
+<section class="card">
+  <h2>{{t "History"}}</h2>
+  <ul class="history">
+  {{range .D.Jobs}}
+    <li><a href="/projects/{{.ProjectID}}/jobs/{{.Number}}"><span class="dot s-{{.State}}"></span>#{{.Number}}</a>
+      <span class="muted small">{{if eq .Type "publish"}}{{t "upload"}}{{else}}{{with .Params.Kind}}{{kindLabel .}}{{else}}{{t "build"}}{{end}}{{end}} · {{since .CreatedAt}} · {{dur .Duration}}</span></li>
+  {{else}}<li class="muted">{{t "Nothing yet"}}</li>{{end}}
+  </ul>
+</section>
+</div>
+{{end}}

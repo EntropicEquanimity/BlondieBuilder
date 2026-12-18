@@ -1,0 +1,11 @@
+{
+  "name": "com.blondiebuilder",
+  "version": "0.3.0",
+  "displayName": "BlondieBuilder",
+  "description": "Headless build entry point for BlondieBuilder: one command-line method that builds any target and build kind and writes a JSON result, plus a way for a project to declare its own builds. Works in any Unity project; no other packages needed.",
+  "unity": "6000.0",
+  "author": {
+    "name": "EntropicEquanimity"
+  },
+  "keywords": ["build", "ci", "automation"]
+}

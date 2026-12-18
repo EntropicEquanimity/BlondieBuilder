@@ -1,0 +1,29 @@
+{{define "crumbs"}}<a href="/">{{t "Dashboard"}}</a> › <a href="/projects/{{.D.P.ID}}">{{.D.P.Name}}</a> › <a href="/projects/{{.D.P.ID}}/configure#steps">{{t "Configure"}}</a> › {{t "Step"}}{{end}}
+{{define "content"}}
+{{$s := .D.S}}
+<div class="page-head"><h1>{{if lt .D.Idx 0}}{{t "New script step"}}{{else}}{{t "Edit script step"}}{{end}}</h1></div>
+<form method="post" action="/projects/{{.D.P.ID}}/steps/save" class="config">
+  <input type="hidden" name="idx" value="{{.D.Idx}}">
+  <section class="card"><div class="fields">
+    <label>{{t "Name"}} <input name="name" value="{{$s.Name}}" placeholder="{{t "Bump version"}}"></label>
+    <label>{{t "When"}}
+      <select name="when">
+        <option value="before-tests" {{if eq $s.When "before-tests"}}selected{{end}}>{{t "before-tests"}}</option>
+        <option value="before-build" {{if eq $s.When "before-build"}}selected{{end}}>{{t "before-build"}}</option>
+        <option value="after-build" {{if eq $s.When "after-build"}}selected{{end}}>{{t "after-build"}}</option>
+      </select></label>
+    <label>{{t "Shell"}}
+      <select name="shell">
+        <option value="cmd" {{if ne $s.Shell "powershell"}}selected{{end}}>{{t "Batch (cmd)"}}</option>
+        <option value="powershell" {{if eq $s.Shell "powershell"}}selected{{end}}>PowerShell</option>
+      </select></label>
+    <label class="check"><input type="checkbox" name="enabled" {{if $s.Enabled}}checked{{end}}> {{t "Enabled"}}</label>
+    <label class="wide">{{t "Script"}} <textarea name="command" rows="8" class="mono" placeholder="echo Building %BB_PROJECT% at %BB_COMMIT%">{{$s.Command}}</textarea>
+      <span class="help">{{t "Runs in the repository root. Variables: BB_PROJECT, BB_COMMIT, BB_JOB, BB_PROJECT_DIR, and BB_BUILDS_DIR after the build. A non-zero exit fails the run."}}</span></label>
+    <fieldset class="wide"><legend>{{t "Credentials for this step"}}</legend>
+      {{template "credchecks" (dict "Name" "credentials" "List" .D.Credentials "Selected" $s.Credentials)}}
+    </fieldset>
+  </div></section>
+  <div class="form-actions"><button class="primary">{{t "Save step"}}</button> <a class="button" href="/projects/{{.D.P.ID}}/configure#steps">{{t "Cancel"}}</a></div>
+</form>
+{{end}}

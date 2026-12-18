@@ -1,0 +1,52 @@
+{{define "crumbs"}}<a href="/">{{t "Dashboard"}}</a> › {{t "Resources"}}{{end}}
+{{define "content"}}
+<div class="page-head"><h1>{{t "Resources"}}</h1></div>
+<div id="resources-live" data-poll="/partials/resources">{{template "live" .}}</div>
+
+<section class="card">
+  <h2>{{t "Heaviest stages this week"}}</h2>
+  <p class="muted small">{{t "Memory is the most the stage's processes held at once; CPU is their total processor time (more than the stage's length when several cores were busy)."}}</p>
+  <table class="list compact">
+    <thead><tr><th>{{t "Project"}}</th><th>{{t "Job"}}</th><th>{{t "Stage"}}</th><th>{{t "Peak memory"}}</th><th>{{t "CPU time"}}</th><th>{{t "Length"}}</th><th>{{t "Biggest processes"}}</th></tr></thead>
+    <tbody>
+    {{range .D.Heavy}}
+      <tr><td>{{index $.D.Names .ProjectID}}</td>
+        <td><a href="/projects/{{.ProjectID}}/jobs/{{.JobNumber}}">#{{.JobNumber}}</a></td>
+        <td>{{stage .Stage.Name}}</td>
+        <td><strong>{{bytes .Stage.Usage.PeakMemory}}</strong></td>
+        <td>{{dur .Stage.Usage.CPU}}</td>
+        <td>{{dur .Stage.Duration}}</td>
+        <td class="small">{{range $i, $p := .Stage.Usage.Top}}{{if lt $i 3}}{{if $i}}, {{end}}{{$p.Name}} {{bytes $p.Memory}}{{end}}{{end}}</td></tr>
+    {{else}}<tr><td colspan="7" class="muted">{{t "Nothing measured yet: stages are measured from now on."}}</td></tr>{{end}}
+    </tbody>
+  </table>
+</section>
+{{end}}
+
+{{define "live"}}{{$d := .D}}
+<section class="card">
+  <h2>{{t "This PC"}}</h2>
+  <div class="res-grid">
+    <div><div class="muted small">{{t "Memory in use"}}</div>
+      <div class="res-big">{{bytes $d.Used}} <span class="muted small">/ {{bytes $d.System.TotalMemory}}</span></div>
+      <div class="res-bar"><span style="width: {{pct $d.Used $d.System.TotalMemory}}%"></span></div>
+      <div class="muted small">{{bytes $d.System.FreeMemory}} {{t "free"}}</div></div>
+    <div><div class="muted small">{{t "CPU"}}</div>
+      <div class="res-big">{{printf "%.0f" $d.System.CPUPercent}}% <span class="muted small">{{$d.System.Cores}} {{t "threads"}}</span></div>
+      <div class="res-bar"><span style="width: {{printf "%.0f" $d.System.CPUPercent}}%"></span></div></div>
+    <div><div class="muted small">{{t "BlondieBuilder itself"}}</div>
+      <div class="res-big">{{bytes $d.System.SelfMemory}}</div></div>
+  </div>
+</section>
+<section class="card">
+  <h2>{{t "Running jobs"}}</h2>
+  {{range $d.Jobs}}
+    <h3><a href="/projects/{{.ProjectID}}/jobs/{{.Number}}">{{.ProjectName}} #{{.Number}}</a>
+      <span class="muted small">{{stage .Stage}} · {{bytes .Memory}}</span></h3>
+    <table class="list compact">
+      <thead><tr><th>{{t "Process"}}</th><th>PID</th><th>{{t "Memory"}}</th><th>{{t "CPU time"}}</th></tr></thead>
+      <tbody>{{range .Processes}}<tr><td>{{.Name}}</td><td class="muted small">{{.PID}}</td><td>{{bytes .Memory}}</td><td>{{dur .CPU}}</td></tr>{{end}}</tbody>
+    </table>
+  {{else}}<p class="muted">{{t "No job is running."}}</p>{{end}}
+</section>
+{{end}}

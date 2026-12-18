@@ -1,0 +1,16 @@
+{{define "crumbs"}}<a href="/">{{t "Dashboard"}}</a> › <a href="/projects/{{.D.P.ID}}">{{.D.P.Name}}</a> › {{t "Test history"}}{{end}}
+{{define "content"}}
+<div class="page-head"><div><h1>{{t "Test history"}}</h1><code>{{.D.Name}}</code></div></div>
+<section class="card">
+<table class="list compact">
+  <thead><tr><th>{{t "Run"}}</th><th>{{t "Result"}}</th><th>{{t "Time"}}</th><th>{{t "Message"}}</th></tr></thead>
+  <tbody>
+  {{range .D.History}}
+    <tr><td><a href="/projects/{{$.D.P.ID}}/jobs/{{.JobNumber}}">#{{.JobNumber}}</a></td>
+      <td class="{{if eq .Outcome "failed"}}t-fail{{else if eq .Outcome "passed"}}t-pass{{end}}">{{t .Outcome}}</td>
+      <td>{{.DurationMs}} ms</td><td class="small">{{firstLine .Message}}</td></tr>
+  {{else}}<tr><td colspan="4" class="muted">{{t "No results for this test"}}</td></tr>{{end}}
+  </tbody>
+</table>
+</section>
+{{end}}

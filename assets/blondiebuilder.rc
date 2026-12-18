@@ -1,0 +1,32 @@
+// Windows resources for blondiebuilder.exe: the icon and the file's version details.
+// Rebuild cmd/blondiebuilder/rsrc_windows_amd64.syso after changing this or the icon: assets/make-resources.ps1
+1 ICON "blondiebuilder.ico"
+
+1 VERSIONINFO
+FILEVERSION 0,1,0,0
+PRODUCTVERSION 0,1,0,0
+FILEFLAGSMASK 0x3f
+FILEFLAGS 0x0
+FILEOS 0x40004
+FILETYPE 0x1
+FILESUBTYPE 0x0
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904b0"
+    BEGIN
+      VALUE "CompanyName", "Entropy & Tedliou"
+      VALUE "FileDescription", "BlondieBuilder"
+      VALUE "FileVersion", "0.1.0"
+      VALUE "InternalName", "blondiebuilder"
+      VALUE "LegalCopyright", "Entropy & Tedliou"
+      VALUE "OriginalFilename", "blondiebuilder.exe"
+      VALUE "ProductName", "BlondieBuilder"
+      VALUE "ProductVersion", "0.1.0"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x409, 1200
+  END
+END

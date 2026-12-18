@@ -1,0 +1,42 @@
+{{define "crumbs"}}<a href="/">{{t "Dashboard"}}</a> › {{t "Approvals"}}{{end}}
+{{define "content"}}
+<div class="page-head"><h1>{{t "Approvals"}}</h1></div>
+<p class="muted">{{t "Agents never publish or delete on their own: they ask here, and nothing happens until you decide. A note you add goes back to the agent."}}</p>
+
+{{range .D.Pending}}
+<section class="card approval">
+  <div class="approval-head">
+    <div>
+      <h2>{{.Summary}}</h2>
+      <div class="muted small">{{.RequestedBy}} · {{.Project}} · {{since .CreatedAt}} · {{t .Kind}}</div>
+    </div>
+    {{with .Build}}<a class="button small" href="/projects/{{.ProjectID}}/jobs/{{.JobNumber}}">{{t "See the build"}}</a>{{end}}
+  </div>
+  {{with .Reason}}<blockquote class="reason">{{.}}</blockquote>{{end}}
+  <form method="post" class="approval-actions">
+    <input name="note" placeholder="{{t "Note for the agent (optional)"}}" maxlength="500">
+    <button class="primary" formaction="/approvals/{{.ID}}/approve">{{t "Approve"}}</button>
+    <button class="danger" formaction="/approvals/{{.ID}}/reject">{{t "Reject"}}</button>
+  </form>
+</section>
+{{else}}
+<section class="card"><p class="muted">{{t "Nothing waiting for you."}}</p></section>
+{{end}}
+
+{{with .D.History}}
+<section class="card">
+  <h2>{{t "Decided"}}</h2>
+  <table class="list compact">
+    <thead><tr><th>{{t "Request"}}</th><th>{{t "Asked by"}}</th><th>{{t "Decision"}}</th><th>{{t "Note"}}</th></tr></thead>
+    <tbody>
+    {{range .}}
+      <tr><td>{{.Summary}}<div class="muted small">{{.Project}} · {{since .CreatedAt}}</div></td><td>{{.RequestedBy}}</td>
+        <td><span class="pill {{if eq .State "approved"}}ok{{else}}warn{{end}}">{{t .State}}</span> <span class="muted small">{{.DecidedBy}}</span>
+          {{if .JobNumber}}<a class="small" href="/projects/{{.ProjectID}}/jobs/{{.JobNumber}}">#{{.JobNumber}}</a>{{end}}</td>
+        <td class="small">{{.Note}}</td></tr>
+    {{end}}
+    </tbody>
+  </table>
+</section>
+{{end}}
+{{end}}

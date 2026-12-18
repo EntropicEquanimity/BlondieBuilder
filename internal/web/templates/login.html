@@ -1,0 +1,13 @@
+{{define "content"}}
+<section class="card narrow">
+  <h1>{{t "Sign in"}}</h1>
+  {{if .D.HasPassword}}
+  <form method="post" action="/login" class="fields">
+    <label class="wide">{{t "Dashboard password"}} <input type="password" name="password" autofocus autocomplete="current-password"></label>
+    <div class="form-actions"><button class="primary">{{t "Sign in"}}</button></div>
+  </form>
+  {{else}}
+  <p>{{t "This BlondieBuilder has no dashboard password, so it only opens on the PC it runs on. Set one under Settings on that PC."}}</p>
+  {{end}}
+</section>
+{{end}}

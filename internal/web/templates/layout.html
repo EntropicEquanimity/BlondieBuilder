@@ -1,0 +1,134 @@
+{{define "layout"}}<!doctype html>
+<html lang="{{.Lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Title}} · BlondieBuilder</title>
+<link rel="stylesheet" href="/static/app.css">
+<link rel="icon" href="/static/icon.png" type="image/png">
+<link rel="apple-touch-icon" href="/static/icon-180.png">
+<script>try{var t=localStorage.getItem('bb-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/"><img src="/static/icon.png" alt="" width="24" height="24" class="brand-icon"> BlondieBuilder</a>
+  <nav class="crumbs">{{block "crumbs" .}}{{end}}</nav>
+  <div class="top-actions">
+    <button class="ghost" id="palette-open" title="{{t "Command palette (Ctrl+K)"}}">{{t "Search"}} <kbd>Ctrl K</kbd></button>
+    <select id="lang-menu" class="lang-menu" aria-label="{{t "Language"}}" title="{{t "Language"}}">
+      {{$cur := .Lang}}{{range .Langs}}<option value="{{.Code}}" {{if eq .Code $cur}}selected{{end}}>{{.Name}}</option>{{end}}
+    </select>
+    <button class="ghost icon" id="theme-toggle" title="{{t "Light or dark theme"}}" aria-label="{{t "Light or dark theme"}}">◐</button>
+  </div>
+</header>
+<div class="shell">
+  <aside class="side">
+    <nav class="side-nav">
+      <a href="/" {{if eq .Nav "home"}}class="on"{{end}}>{{t "Dashboard"}}</a>
+      <a href="/projects/new">{{t "New project"}}</a>
+      <a href="/credentials" {{if eq .Nav "credentials"}}class="on"{{end}}>{{t "Credentials"}}</a>
+      <a href="/automations" {{if eq .Nav "automations"}}class="on"{{end}}>{{t "Automations"}}</a>
+      <a href="/approvals" {{if eq .Nav "approvals"}}class="on"{{end}}>{{t "Approvals"}}{{with .Side.Pending}} <span class="badge">{{.}}</span>{{end}}</a>
+      <a href="/agents" {{if eq .Nav "agents"}}class="on"{{end}}>{{t "Agents"}}</a>
+      <a href="/activity" {{if eq .Nav "activity"}}class="on"{{end}}>{{t "Activity"}}</a>
+      <a href="/resources" {{if eq .Nav "resources"}}class="on"{{end}}>{{t "Resources"}}</a>
+      <a href="/settings" {{if eq .Nav "settings"}}class="on"{{end}}>{{t "Settings"}}</a>
+    </nav>
+    <div id="sidebar-live" data-poll="/partials/sidebar">{{template "sidebar" .}}</div>
+    {{if not .Remote}}<section class="panel server-panel">
+      <h3>{{t "Server"}}</h3>
+      <div class="actions">
+        <form method="post" action="/server/restart" data-confirm="{{t "Restart BlondieBuilder? Running jobs are cancelled."}}"><button class="small">{{t "Restart"}}</button></form>
+        <form method="post" action="/server/stop" data-confirm="{{t "Stop BlondieBuilder? Running jobs are cancelled and the dashboard goes offline until you start it again."}}"><button class="small danger">{{t "Stop"}}</button></form>
+      </div>
+    </section>{{end}}
+  </aside>
+  <main class="main">
+    {{with .DBError}}<div class="flash err" role="alert"><strong>{{t "BlondieBuilder can't read its database, so pages may look empty. Your data is not lost: click Restart in the Server box."}}</strong><div class="small">{{.}}</div></div>{{end}}
+    {{if .Flash}}<div class="flash ok">{{.Flash}}</div>{{end}}
+    {{if .Error}}<div class="flash err">{{.Error}}</div>{{end}}
+    {{template "content" .}}
+  </main>
+</div>
+<div class="palette" id="palette" hidden>
+  <div class="palette-box" role="dialog" aria-label="{{t "Command palette (Ctrl+K)"}}">
+    <input id="palette-input" placeholder="{{t "Build a project, open a page…"}}" autocomplete="off">
+    <ul id="palette-list"></ul>
+  </div>
+</div>
+<script id="palette-data" type="application/json">{{.Palette}}</script>
+<script id="i18n-data" type="application/json">{{.I18n}}</script>
+<script src="/static/app.js"></script>
+</body>
+</html>{{end}}
+
+{{define "sidebar"}}
+<section class="panel">
+  <h3>{{t "Executors"}}
+    {{if .Side.Paused}}<span class="pill warn">{{t "paused"}}</span>{{end}}
+  </h3>
+  {{range .Side.Lanes}}
+    <div class="lane">
+      <div class="lane-name">{{t .Name}}</div>
+      {{range .Running}}
+        <a class="lane-job" href="/projects/{{.ProjectID}}/jobs/{{.Number}}"><span class="dot s-running"></span>{{.ProjectName}} #{{.Number}}</a>
+        <div class="muted small">{{stage .Stage}} · {{dur .Duration}}</div>
+      {{else}}<div class="muted small">{{t "Idle"}}</div>{{end}}
+    </div>
+  {{end}}
+  {{with .Side.System}}{{if .TotalMemory}}<a class="pc-line muted small" href="/resources" title="{{t "What is using memory and CPU"}}">{{t "PC"}}: {{bytes .FreeMemory}} {{t "free"}} · CPU {{printf "%.0f" .CPUPercent}}%</a>{{end}}{{end}}
+  <form method="post" action="{{if .Side.Paused}}/queue/resume{{else}}/queue/pause{{end}}">
+    <button class="small">{{if .Side.Paused}}{{t "Resume queue"}}{{else}}{{t "Pause queue"}}{{end}}</button>
+  </form>
+</section>
+<section class="panel">
+  <h3>{{t "Queue"}} <span class="muted">{{len .Side.Queued}}</span></h3>
+  {{range .Side.Queued}}
+    <div class="queued">
+      <a href="/projects/{{.ProjectID}}/jobs/{{.Number}}"><span class="dot s-queued"></span>{{.ProjectName}} #{{.Number}}</a>
+      <span class="muted small">{{if eq .Type "publish"}}{{t "upload"}}{{else}}{{t "build"}}{{end}} · {{since .CreatedAt}}</span>
+    </div>
+  {{else}}<div class="muted small">{{t "Nothing waiting"}}</div>{{end}}
+</section>
+{{end}}
+
+{{define "state"}}<span class="state s-{{.}}"><span class="dot s-{{.}}"></span>{{stateLabel .}}</span>{{end}}
+
+{{define "buildlist"}}
+{{if .}}
+<div class="table-wrap">
+<table class="list compact">
+  <thead><tr><th>{{t "Build"}}</th><th>{{t "Target"}}</th><th>{{t "Size"}}</th><th>{{t "Get it"}}</th><th>{{t "Publish"}}</th></tr></thead>
+  <tbody>
+  {{range .}}
+  <tr>
+    <td><a href="/projects/{{.B.ProjectID}}/jobs/{{.B.JobNumber}}">#{{.B.JobNumber}}</a> <span class="pill">{{kindLabel .B.Kind}}</span><div class="muted small">{{short .B.Commit}} · {{since .B.CreatedAt}}</div></td>
+    <td>{{.B.Target}}</td>
+    <td>{{bytes .B.SizeBytes}}</td>
+    <td class="actions">
+      {{if .B.DeletedAt}}<span class="muted small">{{t "deleted"}}</span>{{else}}
+      {{if .Playable}}<a class="button primary small" href="/play/{{.B.ID}}/" target="_blank" rel="noopener">{{t "Play"}}</a>{{end}}
+      <a class="button small" href="/builds/{{.B.ID}}/download">{{t "Zip"}}</a>
+      <form method="post" action="/builds/{{.B.ID}}/open" class="inline"><button class="small" title="{{t "Open the folder in Explorer"}}">{{t "Folder"}}</button></form>
+      {{end}}
+    </td>
+    <td class="actions">
+      {{$b := .B}}
+      {{range .Dests}}
+        {{if eq .Mode "notify"}}<span class="pill" title="{{t "Notify only: upload it yourself"}}">{{.Name}}: {{t "upload yourself"}}</span>
+        {{else if not $b.DeletedAt}}<form method="post" action="/builds/{{$b.ID}}/publish/{{.ID}}" class="inline" data-confirm="{{printf (t "Publish build #%d %s to %s?") $b.JobNumber $b.Target .Name}}"><button class="small">{{.Name}}</button></form>{{end}}
+      {{else}}<span class="muted small">{{t "no destination"}}</span>{{end}}
+    </td>
+  </tr>
+  {{end}}
+  </tbody>
+</table>
+</div>
+{{else}}<p class="muted">{{t "No builds kept. Builds appear here after a run that makes a player."}}</p>{{end}}
+{{end}}
+
+{{/* A credential picker grouped by category, the preferred category first. dict: Name, List, Prefer, Selected, Empty */}}
+{{define "credselect"}}<select name="{{.Name}}"><option value="">{{.Empty}}</option>{{$sel := .Selected}}{{range credGroups .List .Prefer}}<optgroup label="{{t .Kind.Label}}">{{range .Items}}<option value="{{.Name}}" {{if eq .Name $sel}}selected{{end}}>{{.Name}}{{with .Description}} · {{.}}{{end}}</option>{{end}}</optgroup>{{end}}</select>{{end}}
+
+{{/* Credential checkboxes grouped by category. dict: Name, List, Selected */}}
+{{define "credchecks"}}{{$sel := .Selected}}{{$name := .Name}}{{range credGroups .List ""}}<div class="cred-group"><span class="cred-kind">{{t .Kind.Label}}</span>{{range .Items}}<label class="check inline"><input type="checkbox" name="{{$name}}" value="{{.Name}}" {{if has $sel .Name}}checked{{end}}> {{.Name}}</label>{{end}}</div>{{else}}<span class="muted small">{{t "No credentials yet."}} <a href="/credentials">{{t "Add one"}}</a></span>{{end}}{{end}}

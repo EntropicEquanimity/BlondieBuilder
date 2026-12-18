@@ -1,0 +1,68 @@
+{{define "crumbs"}}<a href="/">{{t "Dashboard"}}</a> › {{t "Settings"}}{{end}}
+{{define "content"}}
+<div class="page-head"><h1>{{t "Settings"}}</h1></div>
+<form method="post" class="config"><input type="hidden" name="form" value="settings">
+  <section class="card">
+    <h2>{{t "Engines and tools"}}</h2>
+    <div class="fields">
+      <label class="wide">{{t "Unity Editor folders"}} <input name="unity.editorRoots" value="{{index .D.V "unity.editorRoots"}}" placeholder="D:\Unity\Editors">
+        <span class="help">{{t "Extra folders holding one sub-folder per Editor version, separated by ;. Unity Hub's folders are always searched."}}</span></label>
+      <div class="wide small">
+        <strong>{{t "Unity versions found:"}}</strong> {{with .D.UnityVersions}}{{join . ", "}}{{else}}<span class="t-fail">{{t "none"}}</span>{{end}}
+        <div class="muted">{{t "Searched:"}} {{join .D.UnityRoots "; "}}</div>
+      </div>
+      <label class="wide">{{t "Entro repository"}} <input name="entro.repo" value="{{index .D.V "entro.repo"}}" placeholder="https://github.com/EntropicEquanimity/Entro.git">
+        <span class="help">{{t "The Entro engine (Git URL or folder) that Entro games outside its repository build against. A project's entroRepo setting overrides it. Empty: ENTRO_ROOT, else an Entro folder beside the game's local repository."}}</span></label>
+      <label class="wide">{{t "BlondieUtils repository"}} <input name="blondie.repo" value="{{index .D.V "blondie.repo"}}" placeholder="https://github.com/EntropicEquanimity/BlondieUtils.git">
+        <span class="help">{{t "For Entro games that build on BlondieUtils (their Directory.Build.props reads BLONDIE_ROOT): the BlondieUtils they get a copy of. A project's blondieRepo setting overrides it. Empty: BLONDIE_ROOT, else a BlondieUtils folder beside the game's local repository."}}</span></label>
+      <label class="wide">{{t ".NET SDK folder"}} <input name="entro.dotnet" value="{{index .D.V "entro.dotnet"}}" placeholder="C:\Users\you\.dotnet">
+        <span class="help">{{t "The folder holding dotnet.exe with a .NET 10 SDK, for Entro games. Empty: DOTNET_ROOT, your user folder's .dotnet, Program Files and PATH are searched."}}</span></label>
+      <label>{{t "butler path"}} <input name="butler.path" value="{{index .D.V "butler.path"}}" placeholder="butler">
+        <span class="help">{{t "itch.io's upload tool, for itch.io destinations."}}</span></label>
+    </div>
+  </section>
+  <section class="card">
+    <h2>{{t "Builds at the same time"}}</h2>
+    <p class="muted small">{{t "Each Unity build or test run needs a few GB of memory. Running two at once can finish sooner on a PC with plenty of memory, or slow both down when memory runs short. The Resources page shows what each run uses."}}</p>
+    <div class="fields">
+      <label>{{t "Builds and test runs at once"}}
+        <select name="queue.engineSlots">{{$n := index .D.V "queue.engineSlots"}}{{range $i := list "1" "2" "3" "4"}}<option value="{{$i}}" {{if eq $i $n}}selected{{end}}>{{$i}}</option>{{end}}</select>
+        <span class="help">{{t "Two runs never share a project: a second run of the same game waits for the first."}}</span></label>
+      <label>{{t "Free memory needed to start another (GB)"}} <input name="queue.minFreeGB" type="number" min="0" step="0.5" value="{{index .D.V "queue.minFreeGB"}}">
+        <span class="help">{{t "A second build waits until the PC has this much memory free."}}</span></label>
+    </div>
+  </section>
+  <section class="card">
+    <h2>{{t "Notifications"}}</h2>
+    <div class="fields">
+      <label>{{t "Webhook for updates"}}
+        {{template "credselect" (dict "Name" "discord.credential" "List" .D.Credentials "Prefer" "webhook" "Selected" (index .D.V "discord.credential") "Empty" (t "None (no Discord messages)"))}}
+        <span class="help">{{t "Used by every project that doesn't pick its own."}} <a href="/credentials?kind=webhook#add">{{t "Add a webhook"}}</a></span></label>
+      <label class="check"><input type="checkbox" name="notify.passes" {{if eq (index .D.V "notify.passes") "on"}}checked{{end}}> {{t "Also post builds that pass"}}
+        <span class="help">{{t "Failures are always posted. Untick this to post only when something goes wrong."}}</span></label>
+      <label>{{t "Dashboard address in messages"}} <input name="dashboard.url" value="{{index .D.V "dashboard.url"}}" placeholder="http://127.0.0.1:7420"></label>
+    </div>
+  </section>
+  <section class="card">
+    <h2>{{t "Other devices"}}</h2>
+    <p class="muted small">{{t "BlondieBuilder listens on this PC only. To open it from a phone (for WebGL playtests), add an address such as your Tailscale IP and set a password. Never use a public or LAN address. Applies after a restart."}}</p>
+    <div class="fields">
+      <label>{{t "Extra listen address"}} <input name="listen.extra" value="{{index .D.V "listen.extra"}}" placeholder="100.101.102.103:7420"></label>
+      <label>{{t "Dashboard password"}} <input type="password" name="password" autocomplete="new-password" placeholder="{{if .D.HasPassword}}{{t "(set — leave empty to keep)"}}{{else}}{{t "(not set — other devices are refused)"}}{{end}}">
+        <span class="help">{{t "At least 10 characters. Changing it signs every device out."}}</span></label>
+      {{if .D.HasPassword}}<label class="check"><input type="checkbox" name="clearPassword"> {{t "Remove the password (refuse other devices)"}}</label>{{end}}
+    </div>
+  </section>
+  <div class="form-actions"><button class="primary">{{t "Save settings"}}</button></div>
+</form>
+<section class="card">
+  <h2>{{t "Where things live"}}</h2>
+  <table class="list compact">
+    <tr><td>{{t "Data"}}</td><td><code>{{.D.DataDir}}</code></td></tr>
+    <tr><td>{{t "Clones"}}</td><td><code>{{.D.Paths.Workspaces}}</code></td></tr>
+    <tr><td>{{t "Builds"}}</td><td><code>{{.D.Paths.Builds}}</code></td></tr>
+    <tr><td>{{t "Job logs"}}</td><td><code>{{.D.Paths.Jobs}}</code></td></tr>
+  </table>
+  <p class="muted small">{{t "Version"}} {{.Version}}</p>
+</section>
+{{end}}

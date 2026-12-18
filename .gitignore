@@ -1,0 +1,21 @@
+/bin/
+*.exe
+*.test
+*.out
+
+# Unity sample project
+/testdata/unity-sample/[Ll]ibrary/
+/testdata/unity-sample/[Tt]emp/
+/testdata/unity-sample/[Ll]ogs/
+/testdata/unity-sample/[Uu]ser[Ss]ettings/
+/testdata/unity-sample/[Oo]bj/
+/testdata/unity-sample/[Bb]uilds/
+/testdata/unity-sample/*.csproj
+/testdata/unity-sample/*.sln
+/testdata/unity-sample/.vs/
+# Settings Unity generates on first open; only the two below are part of the sample.
+/testdata/unity-sample/ProjectSettings/*
+!/testdata/unity-sample/ProjectSettings/ProjectVersion.txt
+!/testdata/unity-sample/ProjectSettings/EditorBuildSettings.asset
+/testdata/unity-sample/Packages/packages-lock.json
+*.res

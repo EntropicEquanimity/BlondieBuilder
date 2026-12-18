@@ -1,0 +1,20 @@
+{{define "crumbs"}}<a href="/">{{t "Dashboard"}}</a> › {{t "Activity"}}{{end}}
+{{define "content"}}
+<div class="page-head"><h1>{{t "Activity"}}</h1>
+  <div class="setup-list">{{$w := .D.Who}}
+    <span class="setup-item"><a class="setup {{if eq $w ""}}on{{end}}" href="/activity">{{t "Everyone"}}</a></span>
+    <span class="setup-item"><a class="setup {{if eq $w "people"}}on{{end}}" href="/activity?who=people">{{t "People"}}</a></span>
+    <span class="setup-item"><a class="setup {{if eq $w "agents"}}on{{end}}" href="/activity?who=agents">{{t "Agents"}}</a></span>
+  </div></div>
+<section class="card">
+<table class="list compact">
+  <thead><tr><th>{{t "When"}}</th><th>{{t "Who"}}</th><th>{{t "What"}}</th><th>{{t "Project"}}</th><th>{{t "Detail"}}</th></tr></thead>
+  <tbody>
+  {{range .D.Entries}}
+    <tr><td class="small" title="{{stamp .At}}">{{since .At}}</td><td>{{t .Actor}}</td><td>{{t .Command}}</td>
+      <td>{{with .ProjectID}}{{index $.D.Names .}}{{end}}</td><td class="small">{{.Detail}}</td></tr>
+  {{else}}<tr><td colspan="5" class="muted">{{t "Nothing yet"}}</td></tr>{{end}}
+  </tbody>
+</table>
+</section>
+{{end}}

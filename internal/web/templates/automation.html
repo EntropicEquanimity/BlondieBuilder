@@ -1,0 +1,61 @@
+{{define "crumbs"}}<a href="/">{{t "Dashboard"}}</a> › <a href="/automations">{{t "Automations"}}</a> › {{if .D.IsNew}}{{t "New automation"}}{{else}}{{.D.A.Name}}{{end}}{{end}}
+{{define "content"}}
+{{$a := .D.A}}
+<div class="page-head"><h1>{{if .D.IsNew}}{{t "New automation"}}{{else}}{{t "Edit automation"}}{{end}}</h1></div>
+<form method="post" action="/automations/save" class="config">
+  <input type="hidden" name="id" value="{{$a.ID}}">
+  <section class="card"><div class="fields">
+    <label>{{t "Name"}} <input name="name" value="{{$a.Name}}" placeholder="{{t "e.g. Nightly tests"}}"></label>
+    <label>{{t "Project"}}
+      <select name="project" id="auto-project">{{range .D.Projects}}<option value="{{.ID}}" {{if eq .ID $a.ProjectID}}selected{{end}}>{{.Name}}</option>{{end}}</select></label>
+    <label class="check"><input type="checkbox" name="enabled" {{if $a.Enabled}}checked{{end}}> {{t "Enabled"}}</label>
+  </div></section>
+
+  <section class="card">
+    <h2>{{t "When"}}</h2>
+    <div class="fields">
+      <fieldset class="wide"><div class="kinds">
+        <label class="kind"><input type="radio" name="trigger" value="schedule" {{if eq $a.Trigger.Kind "schedule"}}checked{{end}}><strong>{{t "On a schedule"}}</strong><span class="muted small">{{t "At a time of day, every day or on chosen weekdays."}}</span></label>
+        <label class="kind"><input type="radio" name="trigger" value="interval" {{if eq $a.Trigger.Kind "interval"}}checked{{end}}><strong>{{t "Every few hours"}}</strong><span class="muted small">{{t "Counted from the last run."}}</span></label>
+        <label class="kind"><input type="radio" name="trigger" value="commits" {{if eq $a.Trigger.Kind "commits"}}checked{{end}}><strong>{{t "On new commits"}}</strong><span class="muted small">{{t "Watches the project's branch and runs on each new commit."}}</span></label>
+        <label class="kind"><input type="radio" name="trigger" value="manual" {{if eq $a.Trigger.Kind "manual"}}checked{{end}}><strong>{{t "Manual only"}}</strong><span class="muted small">{{t "Runs when you press Run now or an agent runs it."}}</span></label>
+      </div></fieldset>
+      <label>{{t "Time of day"}} <input type="time" name="time" value="{{$a.Trigger.Time}}"></label>
+      <fieldset><legend>{{t "Weekdays"}}</legend>
+        {{range .D.Days}}<label class="check inline"><input type="checkbox" name="days" value="{{.N}}" {{if has $a.Trigger.Days .N}}checked{{end}}> {{t .Name}}</label>{{end}}
+        <span class="help">{{t "None ticked = every day."}}</span></fieldset>
+      <label>{{t "Every (hours)"}} <input type="number" name="hours" min="1" max="720" value="{{$a.Trigger.Hours}}"></label>
+      <label>{{t "Check for commits every (minutes)"}} <input type="number" name="pollMinutes" min="1" max="1440" value="{{$a.Trigger.PollMinutes}}"></label>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>{{t "Does"}}</h2>
+    <div class="fields">
+      <fieldset class="wide"><div class="kinds">
+        <label class="kind"><input type="radio" name="action" value="build" {{if ne $a.Action.Kind "script"}}checked{{end}}><strong>{{t "Run a build setup"}}</strong><span class="muted small">{{t "Tests and builds, from the project's settings, its build default or a saved template."}}</span></label>
+        <label class="kind"><input type="radio" name="action" value="script" {{if eq $a.Action.Kind "script"}}checked{{end}}><strong>{{t "Run a script task"}}</strong><span class="muted small">{{t "Your own command: chores, syncs, reports, maintenance."}}</span></label>
+      </div></fieldset>
+      <label class="wide">{{t "Build setup"}}
+        <select name="setup">
+          <option value="" {{if eq $a.Action.Setup ""}}selected{{end}}>{{t "Project settings"}}</option>
+          <option value="default" {{if eq $a.Action.Setup "default"}}selected{{end}}>★ {{t "Build default"}}</option>
+          {{range .D.Projects}}{{if .Config.Templates}}<optgroup label="{{.Name}}" data-project="{{.ID}}">{{range .Config.Templates}}<option value="{{.ID}}" {{if eq .ID $a.Action.Setup}}selected{{end}}>{{.Name}}</option>{{end}}</optgroup>{{end}}{{end}}
+        </select>
+        <span class="help">{{t "Templates are saved on Build with parameters."}}</span></label>
+      {{with $a.Action.Task}}
+      <label>{{t "Task name"}} <input name="taskName" value="{{.Name}}" placeholder="{{t "e.g. Sync package versions"}}"></label>
+      <label>{{t "Shell"}}
+        <select name="shell"><option value="cmd" {{if ne .Shell "powershell"}}selected{{end}}>{{t "Batch (cmd)"}}</option><option value="powershell" {{if eq .Shell "powershell"}}selected{{end}}>PowerShell</option></select></label>
+      <label class="check"><input type="checkbox" name="checkout" {{if .Checkout}}checked{{end}}> {{t "Run in a fresh checkout of the project"}}</label>
+      <label class="wide">{{t "Script"}} <textarea name="script" rows="8" class="mono" placeholder="python tools\sync_versions.py">{{.Script}}</textarea>
+        <span class="help">{{t "Runs in the checkout (or a scratch folder). Variables: BB_PROJECT, BB_JOB, BB_COMMIT, BB_PROJECT_DIR, BB_BUILDS_DIR. A non-zero exit fails the job."}}</span></label>
+      <fieldset class="wide"><legend>{{t "Credentials for this task"}}</legend>
+        {{template "credchecks" (dict "Name" "credentials" "List" $.D.Credentials "Selected" .Credentials)}}
+      </fieldset>
+      {{end}}
+    </div>
+  </section>
+  <div class="form-actions"><button class="primary">{{t "Save automation"}}</button> <a class="button" href="/automations">{{t "Cancel"}}</a></div>
+</form>
+{{end}}

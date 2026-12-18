@@ -1,0 +1,96 @@
+{{define "crumbs"}}<a href="/">{{t "Dashboard"}}</a> › <a href="/projects/{{.D.P.ID}}">{{.D.P.Name}}</a> › #{{.D.J.Number}}{{end}}
+{{define "content"}}
+{{$p := .D.P}}{{$j := .D.J}}
+<div class="page-head" id="job" data-status="/projects/{{$p.ID}}/jobs/{{$j.Number}}/status" data-done="{{$j.State.Done}}">
+  <div>
+    <h1>#{{$j.Number}} {{template "state" $j.State}}</h1>
+    <div class="muted">
+      {{if eq $j.Type "publish"}}{{t "Upload to"}} {{.D.Dest}}{{with .D.PublishBuild}} · #{{.JobNumber}} {{.Target}} ({{kindLabel .Kind}}){{end}}
+      {{else}}{{with $j.Params.Kind}}{{kindLabel .}}{{else}}{{kindLabel $p.Config.Build.Kind}}{{end}}{{end}}
+      · {{t "started by"}} {{$j.CreatedBy}} {{since $j.CreatedAt}}
+      {{with $j.Commit}}· {{t "commit"}} <code>{{short .}}</code>{{end}}
+      {{with $j.Params.Ref}}· {{t "ref"}} <code>{{.}}</code>{{end}}
+      · <span id="job-duration">{{dur $j.Duration}}</span>
+      {{with $j.Params.Note}}· {{.}}{{end}}
+      {{with $j.Params.Creds}}{{with .Names}}· {{t "credentials"}}: {{join . ", "}}{{end}}{{end}}
+    </div>
+    {{with $j.Error}}<div class="error-line">{{t .}}</div>{{end}}
+  </div>
+  <div class="actions">
+    {{if not $j.State.Done}}
+      <form method="post" action="/projects/{{$p.ID}}/jobs/{{$j.Number}}/cancel" data-confirm="{{t "Cancel this job? The engine process and everything it started will be stopped."}}"><button class="danger">{{t "Cancel"}}</button></form>
+    {{else}}
+      <form method="post" action="/projects/{{$p.ID}}/jobs/{{$j.Number}}/rerun"><input type="hidden" name="sameCommit" value="on"><button title="{{t "Run again on the same commit with the same parameters"}}">{{t "Rerun"}}</button></form>
+      {{if .D.Failures}}<form method="post" action="/projects/{{$p.ID}}/jobs/{{$j.Number}}/rerun-failed"><button title="{{t "Run only the failed tests, on the same commit, without building"}}">{{t "Rerun failed tests"}}</button></form>{{end}}
+    {{end}}
+  </div>
+</div>
+
+<div class="grid-job">
+  <section class="card">
+    <h2>{{t "Stages"}}</h2>
+    <div id="stages" data-poll="/projects/{{$p.ID}}/jobs/{{$j.Number}}/stages" data-active="{{not $j.State.Done}}">{{template "stages" .D}}</div>
+  </section>
+
+  {{if .D.Runs}}
+  <section class="card">
+    <h2>{{t "Tests"}}</h2>
+    <table class="list compact">
+      <thead><tr><th>{{t "Suite"}}</th><th>{{t "Passed"}}</th><th>{{t "Failed"}}</th><th>{{t "Skipped"}}</th><th>{{t "Time"}}</th></tr></thead>
+      <tbody>
+      {{range .D.Runs}}
+        <tr><td>{{.Suite}}</td>
+          {{if .Note}}<td colspan="4" class="muted">{{.Note}}</td>
+          {{else}}<td class="t-pass">{{.Passed}}</td><td class="{{if .Failed}}t-fail{{end}}">{{.Failed}}</td><td>{{.Skipped}}</td><td>{{.DurationMs}} ms</td>{{end}}
+        </tr>
+      {{end}}
+      </tbody>
+    </table>
+    {{with .D.Failures}}
+      <h3>{{t "Failures"}}</h3>
+      {{range .}}
+        <details class="failure">
+          <summary><span class="t-fail">✕</span> {{.FullName}} {{if .Flaky}}<span class="pill warn" title="{{t "Passed and failed in recent runs"}}">{{t "flaky"}}</span>{{end}}
+            <div class="muted small">{{.Assembly}} · {{firstLine .Message}}</div></summary>
+          <pre>{{.Message}}
+
+{{.Stack}}</pre>
+          <a class="small" href="/projects/{{$p.ID}}/tests?name={{.FullName}}">{{t "History of this test"}}</a>
+        </details>
+      {{end}}
+    {{end}}
+  </section>
+  {{end}}
+</div>
+
+{{if .D.Builds}}
+<section class="card">
+  <h2>{{t "Builds"}}</h2>
+  {{template "buildlist" .D.Builds}}
+</section>
+{{end}}
+
+<section class="card log-card">
+  <div class="log-tools">
+    <h2>{{t "Console"}}</h2>
+    <input type="search" id="log-search" placeholder="{{t "Search the log"}}">
+    <label><input type="checkbox" id="log-errors"> {{t "Errors only"}}</label>
+    <label><input type="checkbox" id="log-follow" checked> {{t "Follow"}}</label>
+    <button class="small" id="log-first-error">{{t "First error"}}</button>
+    <a class="button small" href="/projects/{{$p.ID}}/jobs/{{$j.Number}}/log" target="_blank">{{t "Raw"}}</a>
+    <a class="button small" href="/projects/{{$p.ID}}/jobs/{{$j.Number}}/log?download=1">{{t "Download"}}</a>
+  </div>
+  <div id="log" class="log" data-stream="/projects/{{$p.ID}}/jobs/{{$j.Number}}/stream"></div>
+</section>
+{{end}}
+
+{{define "stages"}}
+<ol class="stage-list">
+{{range .Stages}}
+  <li class="c-{{.State}}"><span class="dot s-{{.State}}"></span><strong>{{stage .Name}}</strong>
+    <span class="muted small">{{dur .Duration}}</span>
+    {{if .Usage.PeakMemory}}<span class="muted small" title="{{range $i, $p := .Usage.Top}}{{if $i}}&#10;{{end}}{{$p.Name}}: {{bytes $p.Memory}}, CPU {{dur $p.CPU}}{{end}}">· {{bytes .Usage.PeakMemory}} {{t "peak"}} · CPU {{dur .Usage.CPU}}</span>{{end}}
+    {{with .Detail}}<div class="small">{{.}}</div>{{end}}</li>
+{{else}}<li class="muted">{{if eq .J.State "queued"}}{{t "Waiting in the queue"}}{{else}}{{t "No stages"}}{{end}}</li>{{end}}
+</ol>
+{{end}}

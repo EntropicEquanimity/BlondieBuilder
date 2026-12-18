@@ -1,0 +1,7 @@
+{
+  "dependencies": {
+    "com.blondiebuilder": "file:../../../unity/com.blondiebuilder",
+    "com.unity.test-framework": "1.8.0",
+    "com.unity.modules.jsonserialize": "1.0.0"
+  }
+}

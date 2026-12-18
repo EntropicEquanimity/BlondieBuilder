@@ -1,0 +1,131 @@
+{{define "crumbs"}}<a href="/">{{t "Dashboard"}}</a> › {{if .D.New}}{{t "New project"}}{{else}}<a href="/projects/{{.D.P.ID}}">{{.D.P.Name}}</a> › {{t "Configure"}}{{end}}{{end}}
+{{define "content"}}
+{{$f := .D}}{{$p := .D.P}}{{$c := .D.P.Config}}
+<div class="page-head"><h1>{{if $f.New}}{{t "New project"}}{{else}}{{t "Configure"}} {{$p.Name}}{{end}}</h1>
+  {{if not $f.New}}<a class="button" href="/projects/{{$p.ID}}">{{t "Back to project"}}</a>{{end}}</div>
+
+{{with $f.Missing}}<div class="flash err">{{t "These credentials are used but not set:"}} {{join . ", "}}. <a href="/credentials">{{t "Add them on the Credentials page"}}</a></div>{{end}}
+
+<form method="post" class="config">
+  <section class="card">
+    <h2>{{t "General"}}</h2>
+    <div class="fields">
+      <label>{{t "Name"}} <input name="name" value="{{$p.Name}}" required autofocus></label>
+      <label>{{t "Engine"}}
+        <select name="engine">{{range $f.Engines}}<option value="{{.ID}}" {{if eq .ID $p.Engine}}selected{{end}}>{{.Name}}</option>{{end}}</select>
+        <span class="help">{{t "More engines will appear here as adapters are added."}}</span></label>
+      <label class="wide">{{t "Repository"}} <input name="repo" value="{{$p.Repo}}" placeholder="https://github.com/you/game.git · D:\Games\MyGame" required>
+        <span class="help">{{t "BlondieBuilder works in its own clone, so an Editor you have open is never touched."}}</span></label>
+      <label>{{t "Branch"}} <input name="branch" value="{{$p.Branch}}" required></label>
+      <label>{{t "Project folder"}} <input name="subdir" value="{{$p.Subdir}}" placeholder="{{if $f.New}}{{t "(found automatically)"}}{{else}}{{t "(repository root)"}}{{end}}">
+        <span class="help">{{if $f.New}}{{t "Leave empty: BlondieBuilder looks inside the repository and finds it."}}{{else}}{{t "Where the engine project sits inside the repository, if not at the root."}}{{end}}</span></label>
+      <label>{{t "GitHub token"}}
+        {{template "credselect" (dict "Name" "gitCredential" "List" $f.Credentials "Prefer" "github-token" "Selected" $c.GitCredential "Empty" (t "None (use your Git credential manager)"))}}
+        <span class="help">{{t "For private repositories over HTTPS."}}</span></label>
+      <label>{{t "Webhook for updates"}}
+        {{template "credselect" (dict "Name" "webhookCredential" "List" $f.Credentials "Prefer" "webhook" "Selected" $c.WebhookCredential "Empty" (t "The global webhook (Settings)"))}}
+        <span class="help">{{t "Where this project's build updates are posted."}}</span></label>
+      <label>{{t "Builds to keep per target"}} <input type="number" name="keepBuilds" min="1" max="500" value="{{$c.KeepBuilds}}">
+        <span class="help">{{t "Each target counts on its own: 5 keeps up to 5 WebGL and 5 Windows builds. Older ones are deleted after each run."}}</span></label>
+      <label>{{t "Timeout (minutes)"}} <input type="number" name="timeoutMinutes" min="5" max="1440" value="{{$c.TimeoutMinutes}}"></label>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><label class="switch"><input type="checkbox" name="testEnabled" {{if $c.Test.Enabled}}checked{{end}}> {{t "Tests"}}</label></h2>
+    <p class="muted small">{{t "Run headless before every build, in the project's own clone."}}</p>
+    <div class="fields">
+      <fieldset><legend>{{t "Engine test suites"}}</legend>
+        {{range $f.Caps.Suites}}<label class="check"><input type="checkbox" name="suites" value="{{.ID}}" {{if has $c.Test.Suites .ID}}checked{{end}}> {{.Label}} <span class="muted small">{{t .Description}}</span></label>{{end}}
+      </fieldset>
+      <label class="wide">{{t "Test filter"}} <input name="testFilter" value="{{$c.Test.Filter}}" placeholder="{{t "(all test assemblies)"}}">
+        <span class="help">{{t $f.Caps.TestFilterHelp}}</span></label>
+      <label class="wide">{{t ".NET test solution"}} <input name="dotnetSolution" value="{{$c.Test.DotnetSolution}}" placeholder="dotnet/Game.Tests.sln">
+        <span class="help">{{t "Engine-free tests run with dotnet test first. Relative to the repository root. Leave empty if the project has none."}}</span></label>
+      <label class="check"><input type="checkbox" name="noGraphics" {{if $c.Test.NoGraphics}}checked{{end}}> {{t "Run without a GPU (-nographics)"}} <span class="help">{{t "Turn off if tests render."}}</span></label>
+      <label class="check"><input type="checkbox" name="continueOnFailure" {{if $c.Test.ContinueOnFailure}}checked{{end}}> {{t "Build even when tests fail"}} <span class="help">{{t "The run is marked unstable instead of failed."}}</span></label>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><label class="switch"><input type="checkbox" name="buildEnabled" {{if $c.Build.Enabled}}checked{{end}}> {{t "Build"}}</label></h2>
+    <div class="fields">
+      <fieldset class="wide"><legend>{{t "Default build kind"}}</legend>
+        <div class="kinds">
+        {{range $f.Kinds}}<label class="kind"><input type="radio" name="kind" value="{{.Kind}}" {{if eq .Kind $c.Build.Kind}}checked{{end}}>
+          <strong>{{t .Label}}</strong><span class="muted small">{{t .Description}}</span></label>{{end}}
+        </div>
+      </fieldset>
+      <fieldset class="wide"><legend>{{t "Targets"}}</legend>
+        {{range $f.Caps.Targets}}<label class="check inline"><input type="checkbox" name="targets" value="{{.ID}}" {{if has $c.Build.Targets .ID}}checked{{end}}> {{t .Label}}</label>{{end}}
+      </fieldset>
+      <label>{{t "Build profile"}} <input name="profile" value="{{$c.Build.Profile}}" placeholder="{{t "(optional)"}}">
+        <span class="help">{{t "Unity 6 build profile name or asset path; empty uses the scenes in Build Settings."}}</span></label>
+      <label>{{t "Extra engine arguments"}} <input name="extraArgs" value="{{$c.Build.ExtraArgs}}" placeholder="{{t "(optional)"}}"></label>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>{{t "Credentials and engine settings"}}</h2>
+    <div class="fields">
+      <fieldset class="wide"><legend>{{t "Credentials passed to tests and builds"}}</legend>
+        <p class="help">{{t "Each becomes an environment variable with its name. Values stay encrypted and are masked in logs."}}</p>
+        {{template "credchecks" (dict "Name" "credentials" "List" $f.Credentials "Selected" $c.Credentials)}}
+      </fieldset>
+      <label class="wide">{{t "Engine settings"}} <textarea name="engineSettings" rows="3" placeholder="editorPath=C:\Program Files\Unity\Hub\Editor\6000.6.3f1\Editor\Unity.exe">{{$f.SettingsTxt}}</textarea>
+        <span class="help">{{t "One key=value per line. Unity: editorPath pins an exact Editor instead of the one ProjectVersion.txt names. Entro: entroRepo and entroRef pick the Entro repository (URL or folder) and branch a game builds against; blondieRepo and blondieRef do the same for BlondieUtils."}}</span></label>
+    </div>
+  </section>
+
+  <div class="form-actions"><button class="primary">{{if $f.New}}{{t "Create project"}}{{else}}{{t "Save"}}{{end}}</button></div>
+</form>
+
+{{if not $f.New}}
+<section class="card" id="steps">
+  <h2>{{t "Script steps"}}</h2>
+  <p class="muted small">{{t "Your own commands at fixed points: bump a version file, copy extra files, sign a build."}}</p>
+  {{with $c.Steps}}
+  <table class="list compact"><thead><tr><th>{{t "Name"}}</th><th>{{t "When"}}</th><th>{{t "Shell"}}</th><th></th></tr></thead><tbody>
+  {{range $i, $s := .}}<tr><td>{{if not $s.Enabled}}<span class="pill">{{t "off"}}</span> {{end}}{{$s.Name}}</td><td>{{t $s.When}}</td><td>{{$s.Shell}}</td>
+    <td class="actions"><a class="button small" href="/projects/{{$p.ID}}/steps/{{$i}}">{{t "Edit"}}</a>
+      <form method="post" action="/projects/{{$p.ID}}/steps/{{$i}}/delete" class="inline" data-confirm="{{t "Remove this step?"}}"><button class="small danger">{{t "Remove"}}</button></form></td></tr>{{end}}
+  </tbody></table>
+  {{end}}
+  <a class="button" href="/projects/{{$p.ID}}/steps/new">{{t "Add step"}}</a>
+</section>
+
+<section class="card" id="publish">
+  <h2>{{t "Publish destinations"}}</h2>
+  <p class="muted small">{{t "Auto uploads after a matching build succeeds. Ask shows a Publish button on the build (one click). Notify only never uploads: you get a Discord message and the zip to upload yourself."}}</p>
+  {{with $c.Publish}}
+  <table class="list compact"><thead><tr><th>{{t "Name"}}</th><th>{{t "Type"}}</th><th>{{t "Mode"}}</th><th>{{t "Takes"}}</th><th></th></tr></thead><tbody>
+  {{range .}}<tr><td>{{.Name}}</td><td>{{.Type}}</td><td>{{modeLabel .Mode}}</td>
+    <td class="small">{{if .Targets}}{{join .Targets ", "}}{{else}}{{t "all targets"}}{{end}} · {{if .Kinds}}{{join .Kinds ", "}}{{else}}release{{end}}</td>
+    <td class="actions"><a class="button small" href="/projects/{{$p.ID}}/publish/{{.ID}}">{{t "Edit"}}</a>
+      <form method="post" action="/projects/{{$p.ID}}/publish/{{.ID}}/delete" class="inline" data-confirm="{{t "Remove this destination?"}}"><button class="small danger">{{t "Remove"}}</button></form></td></tr>{{end}}
+  </tbody></table>
+  {{end}}
+  <div class="actions">{{t "Add:"}} {{range $f.Publishers}}<a class="button" href="/projects/{{$p.ID}}/publish/new?type={{.ID}}">{{t .Name}}</a>{{end}}</div>
+</section>
+
+<section class="card">
+  <h2>{{t "Export and import"}}</h2>
+  <p class="muted small">{{t "The whole configuration as JSON, to back up or copy to another project. Credential values are never included, only their names."}}</p>
+  <a class="button" href="/projects/{{$p.ID}}/export">{{t "Export JSON"}}</a>
+  <details><summary>{{t "Import"}}</summary>
+    <form method="post" action="/projects/{{$p.ID}}/import" data-confirm="{{t "Replace this project's configuration?"}}">
+      <textarea name="json" rows="12" class="mono">{{$f.ConfigJSON}}</textarea>
+      <button>{{t "Import"}}</button>
+    </form>
+  </details>
+</section>
+
+<section class="card danger-zone">
+  <h2>{{t "Delete project"}}</h2>
+  <form method="post" action="/projects/{{$p.ID}}/delete">
+    <p class="muted small">{{t "Deletes its history, builds and clone. Type the project name to confirm:"}} <strong>{{$p.Name}}</strong></p>
+    <input name="confirm" autocomplete="off"> <button class="danger">{{t "Delete"}}</button>
+  </form>
+</section>
+{{end}}
+{{end}}
