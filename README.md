@@ -13,18 +13,18 @@ I wanted AI coding agents to test, build and publish my games. Two things got in
 | **Log slices on request** | `get_log` returns error lines, the tail, or matching lines, optionally for one stage: 40 lines by default, 400 at most. |
 | **Re-run only what failed** | `rerun_failed_tests` runs the failed tests on the same commit, without building. |
 
-**Measured on my own job history:** **[FILL: date range]**, **[FILL: n]** finished jobs with a log.
+**Measured on my own job history,** 2026-12-02 to 2026-12-16: 164 finished jobs, 161 of them with a log still on disk.
 
 | Outcome | Jobs | Raw log (median / p90 / max) | Digest (median / p90 / max) | Median raw ÷ digest |
 |---|---|---|---|---|
-| All | **[FILL]** | **[FILL]** | **[FILL]** | **[FILL]** |
-| Succeeded | **[FILL]** | **[FILL]** | **[FILL]** | **[FILL]** |
-| Failed or unstable | **[FILL]** | **[FILL]** | **[FILL]** | **[FILL]** |
-| Cancelled | **[FILL]** | **[FILL]** | **[FILL]** | **[FILL]** |
+| All | 161 | 208.6 KB / 12.6 MB / 20.7 MB | 660 B / 2.2 KB / 7.6 KB | 314× |
+| Succeeded | 112 | 198.0 KB / 925.8 KB / 13.6 MB | 604 B / 782 B / 1.1 KB | 329× |
+| Failed or unstable | 46 | 264.7 KB / 19.9 MB / 20.7 MB | 1.1 KB / 6.4 KB / 7.6 KB | 239× |
+| Cancelled | 3 | 735.5 KB / 778.9 KB / 778.9 KB | 1.1 KB / 2.6 KB / 2.6 KB | 301× |
 
-Digests larger than 1.5 KB: **[FILL: x of n]**.
+So the typical digest is under 1 KB, but not all are small: 19 of the 161 are over 1.5 KB, and the largest is 7.6 KB.
 
-These are sizes in bytes, not token counts, and they compare a digest with reading the whole log. They leave out any `get_log` calls an agent made afterwards. Get the numbers from your own history with `go run ./tools/stats` (read-only, totals only, no project names or paths).
+These are sizes in bytes, not token counts, and they compare a digest with reading the whole log. They leave out any `get_log` calls an agent made afterwards. Digests were recomputed from the stored jobs with the current code. Get the numbers from your own history with `go run ./tools/stats` (read-only, totals only, no project names or paths).
 
 ### Keeping control of the agent
 
@@ -35,16 +35,16 @@ These are sizes in bytes, not token counts, and they compare a digest with readi
 
 **This is a guard rail, not a security boundary.** The dashboard's approve and reject buttons accept only same-origin browser form posts, so an agent that sticks to its tools cannot approve its own request. Any program running as you on the PC could forge that header.
 
-Measured over the same history:
+Who started the 164 jobs in that history:
 
 | Started by | Jobs | Share |
 |---|---|---|
-| Agents (including the command line) | **[FILL]** | **[FILL]** |
-| Automations | **[FILL]** | **[FILL]** |
-| Auto publishes | **[FILL]** | **[FILL]** |
-| People | **[FILL]** | **[FILL]** |
+| Agents (including the command line) | 149 | 90.9% |
+| Automations | 0 | 0% |
+| Auto publishes | 0 | 0% |
+| People | 15 | 9.1% |
 
-Approvals: **[FILL: n]** requested, **[FILL: n]** granted, **[FILL: n]** rejected, **[FILL: n]** pending (**[FILL: date range]**).
+Approvals, 2026-12-03 to 2026-12-18: 31 requested, 31 granted, 0 rejected, 0 pending. That is one publish and 30 build deletions, the deletions all from a single clean-up I asked an agent to file, so these figures show the inbox in use rather than how often it stops something.
 
 ### Handling secrets
 
